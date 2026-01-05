@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Charms Escrow (Rust) — Minimal UI</title>
+    <style>
+      body { font-family: ui-sans-serif, system-ui, sans-serif; max-width: 900px; margin: 32px auto; padding: 0 16px; }
+      h1 { margin: 0 0 8px; }
+      .row { display: flex; gap: 16px; flex-wrap: wrap; }
+      .card { border: 1px solid #ddd; border-radius: 10px; padding: 16px; flex: 1; min-width: 280px; }
+      label { display: block; font-size: 12px; color: #444; margin-top: 10px; }
+      input, select, textarea { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #ccc; }
+      button { margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid #222; background: #111; color: #fff; cursor: pointer; }
+      pre { white-space: pre-wrap; word-break: break-word; background: #f7f7f7; padding: 12px; border-radius: 10px; border: 1px solid #eee; }
+      .muted { color: #666; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <h1>Charms Escrow (Rust) — Minimal UI</h1>
+    <p class="muted">
+      This is a placeholder UI to exercise the local API. It will be replaced with a proper wallet/onchain UI once the Charms Rust SDK + environment are available.
+    </p>
+
+    <div class="row">
+      <div class="card">
+        <h2>Create Escrow</h2>
+        <label>Buyer ID</label>
+        <input id="buyerId" value="buyer_1" />
+        <label>Seller ID</label>
+        <input id="sellerId" value="seller_1" />
+        <label>Memo (optional)</label>
+        <input id="memo" placeholder="Invoice #123" />
+        <button id="createBtn">Create</button>
+      </div>
+
+      <div class="card">
+        <h2>Action</h2>
+        <label>Escrow ID</label>
+        <input id="escrowId" placeholder="paste escrow id" />
+        <label>Actor ID</label>
+        <input id="actorId" value="buyer_1" />
+        <label>Action</label>
+        <select id="actionKind">
+          <option value="fund">Fund</option>
+          <option value="release">Release</option>
+          <option value="refund">Refund</option>
+          <option value="expire">MarkExpired</option>
+        </select>
+        <label>Amount (sats, Fund only)</label>
+        <input id="amountSats" value="1000" />
+        <button id="actBtn">Send Action</button>
+        <button id="refreshBtn">Refresh Escrow</button>
+      </div>
+    </div>
+
+    <h2>Result</h2>
+    <pre id="out">Waiting...</pre>
+
+    <script>
+      const out = document.getElementById("out");
+      const json = (v) => JSON.stringify(v, null, 2);
+
+      async function api(path, opts) {
+        const res = await fetch(path, {
+          headers: { "Content-Type": "application/json" },
+          ...opts,
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(body.error || res.statusText);
+        return body;
+      }
+
+      function currentEscrowId() {
+        return document.getElementById("escrowId").value.trim();
+      }
+
+      document.getElementById("createBtn").onclick = async () => {
+        try {
+          const body = await api("/api/escrows", {
+            method: "POST",
+            body: JSON.stringify({
+              buyer_id: document.getElementById("buyerId").value.trim(),
+              seller_id: document.getElementById("sellerId").value.trim(),
+              memo: document.getElementById("memo").value.trim() || null,
+            }),
+          });
+          document.getElementById("escrowId").value = body.escrow_id;
+          out.textContent = json(body);
+        } catch (e) {
+          out.textContent = String(e);
+        }
+      };
+
+      document.getElementById("refreshBtn").onclick = async () => {
+        try {
+          const id = currentEscrowId();
+          const body = await api(`/api/escrows/${encodeURIComponent(id)}`, { method: "GET" });
+          out.textContent = json(body);
+        } catch (e) {
+          out.textContent = String(e);
+        }
+      };
+
+      document.getElementById("actBtn").onclick = async () => {
+        try {
+          const id = currentEscrowId();
+          const kind = document.getElementById("actionKind").value;
+          let action = null;
+          if (kind === "fund") {
+            action = { Fund: { amount_sats: Number(document.getElementById("amountSats").value) } };
+          } else if (kind === "release") {
+            action = "Release";
+          } else if (kind === "refund") {
+            action = "Refund";
+          } else if (kind === "expire") {
+            action = "MarkExpired";
+          }
+
+          const body = await api(`/api/escrows/${encodeURIComponent(id)}/actions`, {
+            method: "POST",
+            body: JSON.stringify({
+              actor_id: document.getElementById("actorId").value.trim(),
+              action,
+            }),
+          });
+          out.textContent = json(body);
+        } catch (e) {
+          out.textContent = String(e);
+        }
+      };
+    </script>
+  </body>
+</html>
+

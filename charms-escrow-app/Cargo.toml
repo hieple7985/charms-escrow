@@ -1,0 +1,21 @@
+[package]
+name = "charms-escrow-app"
+description = "Charms Escrow app contract (Wasm) for Bitcoin UTXOs"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+charms-sdk = "0.10.2"
+serde = { version = "1.0", features = ["derive"] }
+sha2 = "0.10.9"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
+overflow-checks = true
+
+# Empty `[workspace]` section to make this a "top-level" project (mirrors Charms examples).
+[workspace]

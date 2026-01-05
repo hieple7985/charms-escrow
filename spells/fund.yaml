@@ -1,0 +1,32 @@
+version: 8
+
+apps:
+  $00: n/${app_id}/${app_vk}
+
+ins:
+  # Escrow NFT UTXO (must match the current onchain state for real runs)
+  - utxo_id: ${escrow_utxo}
+    charms:
+      $00:
+        seed_utxo: ${seed_utxo}
+        buyer_control_utxo: ${buyer_control_utxo}
+        seller_control_utxo: ${seller_control_utxo}
+        amount_sats: ${amount_sats}
+        expiry_height: ${expiry_height}
+        status: draft
+
+  # Buyer control UTXO must be spent to authorize funding
+  - utxo_id: ${buyer_control_utxo}
+    charms: {}
+
+outs:
+  - address: ${addr_escrow_next}
+    charms:
+      $00:
+        seed_utxo: ${seed_utxo}
+        buyer_control_utxo: ${buyer_control_utxo}
+        seller_control_utxo: ${seller_control_utxo}
+        amount_sats: ${amount_sats}
+        expiry_height: ${expiry_height}
+        status: funded
+
